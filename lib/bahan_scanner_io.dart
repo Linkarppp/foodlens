@@ -46,6 +46,7 @@ class BahanScanner {
   Interpreter? _interpreter;
   List<String> _labels = [];
   int _inputSize = _defaultSize;
+  bool _isNchw = false;
   bool isLoaded = false;
   String? loadError;
 
@@ -55,11 +56,19 @@ class BahanScanner {
       _labels = List<String>.from(jsonDecode(raw));
       _interpreter = await Interpreter.fromAsset('assets/model/best.tflite');
       final inputShape = _interpreter!.getInputTensor(0).shape;
-      if (inputShape.length >= 3 && inputShape[1] > 0) {
-        _inputSize = inputShape[1];
+      if (inputShape.length == 4) {
+        if (inputShape[1] == 3 && inputShape[2] > 3) {
+          // Format NCHW: [1, 3, H, W]
+          _isNchw = true;
+          _inputSize = inputShape[2];
+        } else if (inputShape[3] == 3 && inputShape[1] > 3) {
+          // Format NHWC: [1, H, W, 3]
+          _isNchw = false;
+          _inputSize = inputShape[1];
+        }
       }
       debugPrint(
-        'YOLO loaded: inputShape=$inputShape, outputShape=${_interpreter!.getOutputTensor(0).shape}, labels=${_labels.length}',
+        'YOLO loaded: inputShape=$inputShape (nchw=$_isNchw, size=$_inputSize), outputShape=${_interpreter!.getOutputTensor(0).shape}, labels=${_labels.length}',
       );
       isLoaded = true;
     } catch (e) {
@@ -110,20 +119,48 @@ class BahanScanner {
     gambar = img.bakeOrientation(gambar);
     final kecil = _letterbox(gambar, _inputSize);
 
-    // Input Ultralytics YOLO TFLite: [1, H, W, 3] ternormalisasi 0.0 - 1.0
-    final input = [
-      List.generate(
+    // Bangun tensor input sesuai layout model: NCHW [1, 3, H, W] atau NHWC [1, H, W, 3]
+    final Object input;
+    if (_isNchw) {
+      final rPlane = List.generate(
         _inputSize,
-        (y) => List.generate(_inputSize, (x) {
-          final p = kecil.getPixel(x, y);
-          return [
-            p.rNormalized.toDouble(),
-            p.gNormalized.toDouble(),
-            p.bNormalized.toDouble(),
-          ];
-        }),
-      )
-    ];
+        (y) => List.generate(
+          _inputSize,
+          (x) => kecil.getPixel(x, y).rNormalized.toDouble(),
+        ),
+      );
+      final gPlane = List.generate(
+        _inputSize,
+        (y) => List.generate(
+          _inputSize,
+          (x) => kecil.getPixel(x, y).gNormalized.toDouble(),
+        ),
+      );
+      final bPlane = List.generate(
+        _inputSize,
+        (y) => List.generate(
+          _inputSize,
+          (x) => kecil.getPixel(x, y).bNormalized.toDouble(),
+        ),
+      );
+      input = [
+        [rPlane, gPlane, bPlane],
+      ];
+    } else {
+      input = [
+        List.generate(
+          _inputSize,
+          (y) => List.generate(_inputSize, (x) {
+            final p = kecil.getPixel(x, y);
+            return [
+              p.rNormalized.toDouble(),
+              p.gNormalized.toDouble(),
+              p.bNormalized.toDouble(),
+            ];
+          }),
+        )
+      ];
+    }
 
     final outShape = _interpreter!.getOutputTensor(0).shape;
     final numClasses = _labels.length;
