@@ -41,11 +41,19 @@ class BahanScanner {
     isLoaded = false;
   }
 
-  Future<ScanResult?> scanPath(String path, {double ambang = 0.45}) async {
+  Future<ScanResult?> scanPath(String path, {double ambang = 0.25}) async {
     throw UnsupportedError(loadError!);
   }
 
-  Future<ScanResult?> scan(dynamic file, {double ambang = 0.45}) async {
+  Future<List<ScanResult>> scanAllPath(String path, {double ambang = 0.25}) async {
+    throw UnsupportedError(loadError!);
+  }
+
+  Future<ScanResult?> scan(dynamic file, {double ambang = 0.25}) async {
+    throw UnsupportedError(loadError!);
+  }
+
+  Future<List<ScanResult>> scanAll(dynamic file, {double ambang = 0.25}) async {
     throw UnsupportedError(loadError!);
   }
 }

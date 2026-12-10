@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -762,11 +763,12 @@ class _HomeTabState extends State<HomeTab> {
       if (foto == null) return;
 
       setState(() => _sedangMemindai = true);
-      final hasilScan = await widget.scanner.scanPath(foto.path);
+      final results = await widget.scanner.scanAllPath(foto.path);
+      final bytes = await foto.readAsBytes();
       if (!mounted) return;
       setState(() => _sedangMemindai = false);
 
-      if (hasilScan == null) {
+      if (results.isEmpty) {
         _tampilkanPesan(
           'Bahan tidak dikenali',
           'Coba ambil foto lebih dekat dengan pencahayaan lebih jelas.',
@@ -777,13 +779,7 @@ class _HomeTabState extends State<HomeTab> {
       }
 
       widget.userModel.incrementScan();
-      _tambahBahan(hasilScan.bahan);
-      _tampilkanPesan(
-        'Berhasil Mendeteksi!',
-        '${hasilScan.label} (${(hasilScan.prob * 100).round()}% yakin)',
-        PhosphorIcons.check,
-        AppColors.primary,
-      );
+      _tampilkanPopUpHasilScan(bytes, results, sumber);
     } catch (e) {
       if (!mounted) return;
       setState(() => _sedangMemindai = false);
@@ -794,6 +790,277 @@ class _HomeTabState extends State<HomeTab> {
         AppColors.error,
       );
     }
+  }
+
+  void _tampilkanPopUpHasilScan(
+    Uint8List imageBytes,
+    List<ScanResult> results,
+    ImageSource sumber,
+  ) {
+    final selected = List<bool>.filled(results.length, true);
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final selectedCount = selected.where((s) => s).length;
+          return Dialog(
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: const BorderSide(color: AppColors.border, width: 1),
+            ),
+            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420, maxHeight: 580),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header + Close
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                PhosphorIcons.check,
+                                color: AppColors.primary,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Hasil Scan Bahan',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  '${results.length} bahan terdeteksi',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(
+                            PhosphorIcons.x,
+                            size: 18,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Preview Foto Hasil Scan
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.memory(
+                        imageBytes,
+                        height: 140,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    Text(
+                      'Bahan yang Terdeteksi',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // List Jenis Bahan + Persentase
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: results.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, idx) {
+                          final item = results[idx];
+                          final persen = (item.prob * 100).round();
+                          final isChecked = selected[idx];
+
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              setDialogState(() {
+                                selected[idx] = !selected[idx];
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isChecked
+                                    ? AppColors.primaryLight
+                                    : AppColors.background,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isChecked
+                                      ? AppColors.primary.withOpacity(0.4)
+                                      : AppColors.border,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: BoxDecoration(
+                                          color: isChecked
+                                              ? AppColors.primary
+                                              : AppColors.surface,
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: isChecked
+                                                ? AppColors.primary
+                                                : AppColors.borderStrong,
+                                          ),
+                                        ),
+                                        child: isChecked
+                                            ? const Icon(
+                                                PhosphorIcons.check,
+                                                size: 13,
+                                                color: Colors.white,
+                                              )
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          '$persen% ${item.label}',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surface,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: AppColors.border,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '$persen%',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(3),
+                                    child: LinearProgressIndicator(
+                                      value: item.prob.clamp(0.0, 1.0),
+                                      minHeight: 5,
+                                      backgroundColor: AppColors.surface,
+                                      valueColor: const AlwaysStoppedAnimation(
+                                        AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Action Buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _scan(sumber);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                            ),
+                            child: const Text('Scan Ulang'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            onPressed: selectedCount == 0
+                                ? null
+                                : () {
+                                    setState(() {
+                                      for (var i = 0; i < results.length; i++) {
+                                        if (selected[i]) {
+                                          _bahan.add(
+                                            results[i].bahan.trim().toLowerCase(),
+                                          );
+                                        }
+                                      }
+                                      _perbaruiRekomendasi();
+                                    });
+                                    Navigator.pop(ctx);
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                            ),
+                            child: Text('Pilih ($selectedCount)'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _tampilkanDialogScannerDesktop() {

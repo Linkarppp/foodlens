@@ -73,6 +73,10 @@ class BahanScanner {
     return scan(File(path), ambang: ambang);
   }
 
+  Future<List<ScanResult>> scanAllPath(String path, {double ambang = 0.25}) {
+    return scanAll(File(path), ambang: ambang);
+  }
+
   /// Resize gambar dengan letterbox (menjaga rasio aspek + padding abu-abu 114)
   /// sesuai standar preprocessing Ultralytics YOLO.
   img.Image _letterbox(img.Image src, int targetSize) {
@@ -90,6 +94,11 @@ class BahanScanner {
   }
 
   Future<ScanResult?> scan(File file, {double ambang = 0.25}) async {
+    final all = await scanAll(file, ambang: ambang);
+    return all.isEmpty ? null : all.first;
+  }
+
+  Future<List<ScanResult>> scanAll(File file, {double ambang = 0.25}) async {
     if (!isLoaded || _interpreter == null) {
       throw Exception(
         loadError ??
@@ -97,7 +106,7 @@ class BahanScanner {
       );
     }
     var gambar = img.decodeImage(await file.readAsBytes());
-    if (gambar == null) return null;
+    if (gambar == null) return [];
     gambar = img.bakeOrientation(gambar);
     final kecil = _letterbox(gambar, _inputSize);
 
@@ -117,8 +126,8 @@ class BahanScanner {
     ];
 
     final outShape = _interpreter!.getOutputTensor(0).shape;
-    var bestClass = -1;
-    var bestProb = 0.0;
+    final numClasses = _labels.length;
+    final maxPerClass = List<double>.filled(numClasses, 0.0);
 
     if (outShape.length == 3) {
       final d1 = outShape[1];
@@ -128,16 +137,12 @@ class BahanScanner {
       ];
       _interpreter!.run(input, output);
 
-      final numClasses = _labels.length;
       if (d1 == 4 + numClasses) {
         // Layout standar Ultralytics: [1, 4 + numClasses, numBoxes]
         for (var box = 0; box < d2; box++) {
           for (var c = 0; c < numClasses; c++) {
             final score = output[0][4 + c][box];
-            if (score > bestProb) {
-              bestProb = score;
-              bestClass = c;
-            }
+            if (score > maxPerClass[c]) maxPerClass[c] = score;
           }
         }
       } else if (d2 == 4 + numClasses) {
@@ -145,14 +150,10 @@ class BahanScanner {
         for (var box = 0; box < d1; box++) {
           for (var c = 0; c < numClasses; c++) {
             final score = output[0][box][4 + c];
-            if (score > bestProb) {
-              bestProb = score;
-              bestClass = c;
-            }
+            if (score > maxPerClass[c]) maxPerClass[c] = score;
           }
         }
       } else {
-        // Fallback umum jika jumlah channel berbeda
         final boxes = d2 > d1 ? d2 : d1;
         final channels = d2 > d1 ? d1 : d2;
         final startC = channels > numClasses ? channels - numClasses : 0;
@@ -160,35 +161,35 @@ class BahanScanner {
           for (var c = 0; c < numClasses && (startC + c) < channels; c++) {
             final score =
                 d2 > d1 ? output[0][startC + c][box] : output[0][box][startC + c];
-            if (score > bestProb) {
-              bestProb = score;
-              bestClass = c;
-            }
+            if (score > maxPerClass[c]) maxPerClass[c] = score;
           }
         }
       }
     } else if (outShape.length == 2) {
-      // Fallback jika model klasifikasi [1, numClasses]
-      final output = [List.filled(_labels.length, 0.0)];
+      final output = [List.filled(numClasses, 0.0)];
       _interpreter!.run(input, output);
       final probs = output[0];
-      for (var i = 0; i < probs.length; i++) {
-        if (probs[i] > bestProb) {
-          bestProb = probs[i];
-          bestClass = i;
-        }
+      for (var i = 0; i < probs.length && i < numClasses; i++) {
+        maxPerClass[i] = probs[i];
       }
     }
 
-    debugPrint(
-      'YOLO scan result: outShape=$outShape, bestClass=$bestClass (${bestClass >= 0 ? _labels[bestClass] : "none"}), bestProb=$bestProb',
-    );
+    final results = <ScanResult>[];
+    for (var c = 0; c < numClasses; c++) {
+      final prob = maxPerClass[c].clamp(0.0, 1.0);
+      if (prob >= ambang) {
+        final rawLabel = _labels[c];
+        final bahan = labelKeBahan[rawLabel] ?? rawLabel.replaceAll('_', ' ');
+        final displayLabel = _formatDisplayLabel(rawLabel);
+        results.add(ScanResult(displayLabel, bahan, prob));
+      }
+    }
+    results.sort((a, b) => b.prob.compareTo(a.prob));
 
-    if (bestClass < 0 || bestProb < ambang) return null;
-    final rawLabel = _labels[bestClass];
-    final bahan = labelKeBahan[rawLabel] ?? rawLabel.replaceAll('_', ' ');
-    final displayLabel = _formatDisplayLabel(rawLabel);
-    return ScanResult(displayLabel, bahan, bestProb);
+    debugPrint(
+      'YOLO scanAll: outShape=$outShape, detected=${results.map((r) => "${r.label}:${(r.prob * 100).round()}%").toList()}',
+    );
+    return results;
   }
 
   static String _formatDisplayLabel(String raw) {
