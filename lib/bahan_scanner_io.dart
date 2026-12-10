@@ -58,6 +58,9 @@ class BahanScanner {
       if (inputShape.length >= 3 && inputShape[1] > 0) {
         _inputSize = inputShape[1];
       }
+      debugPrint(
+        'YOLO loaded: inputShape=$inputShape, outputShape=${_interpreter!.getOutputTensor(0).shape}, labels=${_labels.length}',
+      );
       isLoaded = true;
     } catch (e) {
       loadError = e.toString();
@@ -66,11 +69,27 @@ class BahanScanner {
     }
   }
 
-  Future<ScanResult?> scanPath(String path, {double ambang = 0.45}) {
+  Future<ScanResult?> scanPath(String path, {double ambang = 0.25}) {
     return scan(File(path), ambang: ambang);
   }
 
-  Future<ScanResult?> scan(File file, {double ambang = 0.45}) async {
+  /// Resize gambar dengan letterbox (menjaga rasio aspek + padding abu-abu 114)
+  /// sesuai standar preprocessing Ultralytics YOLO.
+  img.Image _letterbox(img.Image src, int targetSize) {
+    final scale = targetSize / (src.width > src.height ? src.width : src.height);
+    final newW = (src.width * scale).round().clamp(1, targetSize);
+    final newH = (src.height * scale).round().clamp(1, targetSize);
+    final resized = img.copyResize(src, width: newW, height: newH);
+
+    final canvas = img.Image(width: targetSize, height: targetSize);
+    img.fill(canvas, color: img.ColorRgb8(114, 114, 114));
+    final offsetX = ((targetSize - newW) / 2).round();
+    final offsetY = ((targetSize - newH) / 2).round();
+    img.compositeImage(canvas, resized, dstX: offsetX, dstY: offsetY);
+    return canvas;
+  }
+
+  Future<ScanResult?> scan(File file, {double ambang = 0.25}) async {
     if (!isLoaded || _interpreter == null) {
       throw Exception(
         loadError ??
@@ -80,7 +99,7 @@ class BahanScanner {
     var gambar = img.decodeImage(await file.readAsBytes());
     if (gambar == null) return null;
     gambar = img.bakeOrientation(gambar);
-    final kecil = img.copyResize(gambar, width: _inputSize, height: _inputSize);
+    final kecil = _letterbox(gambar, _inputSize);
 
     // Input Ultralytics YOLO TFLite: [1, H, W, 3] ternormalisasi 0.0 - 1.0
     final input = [
@@ -88,7 +107,11 @@ class BahanScanner {
         _inputSize,
         (y) => List.generate(_inputSize, (x) {
           final p = kecil.getPixel(x, y);
-          return [p.r / 255.0, p.g / 255.0, p.b / 255.0];
+          return [
+            p.rNormalized.toDouble(),
+            p.gNormalized.toDouble(),
+            p.bNormalized.toDouble(),
+          ];
         }),
       )
     ];
@@ -128,6 +151,21 @@ class BahanScanner {
             }
           }
         }
+      } else {
+        // Fallback umum jika jumlah channel berbeda
+        final boxes = d2 > d1 ? d2 : d1;
+        final channels = d2 > d1 ? d1 : d2;
+        final startC = channels > numClasses ? channels - numClasses : 0;
+        for (var box = 0; box < boxes; box++) {
+          for (var c = 0; c < numClasses && (startC + c) < channels; c++) {
+            final score =
+                d2 > d1 ? output[0][startC + c][box] : output[0][box][startC + c];
+            if (score > bestProb) {
+              bestProb = score;
+              bestClass = c;
+            }
+          }
+        }
       }
     } else if (outShape.length == 2) {
       // Fallback jika model klasifikasi [1, numClasses]
@@ -141,6 +179,10 @@ class BahanScanner {
         }
       }
     }
+
+    debugPrint(
+      'YOLO scan result: outShape=$outShape, bestClass=$bestClass (${bestClass >= 0 ? _labels[bestClass] : "none"}), bestProb=$bestProb',
+    );
 
     if (bestClass < 0 || bestProb < ambang) return null;
     final rawLabel = _labels[bestClass];

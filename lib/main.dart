@@ -755,8 +755,8 @@ class _HomeTabState extends State<HomeTab> {
     try {
       final foto = await _picker.pickImage(
         source: sumber,
-        maxWidth: 640,
-        maxHeight: 640,
+        maxWidth: 1024,
+        maxHeight: 1024,
         imageQuality: 90,
       );
       if (foto == null) return;
@@ -769,7 +769,7 @@ class _HomeTabState extends State<HomeTab> {
       if (hasilScan == null) {
         _tampilkanPesan(
           'Bahan tidak dikenali',
-          'Coba ambil foto dengan pencahayaan lebih jelas.',
+          'Coba ambil foto lebih dekat dengan pencahayaan lebih jelas.',
           PhosphorIcons.x,
           AppColors.accent,
         );
@@ -780,7 +780,7 @@ class _HomeTabState extends State<HomeTab> {
       _tambahBahan(hasilScan.bahan);
       _tampilkanPesan(
         'Berhasil Mendeteksi!',
-        hasilScan.label,
+        '${hasilScan.label} (${(hasilScan.prob * 100).round()}% yakin)',
         PhosphorIcons.check,
         AppColors.primary,
       );
