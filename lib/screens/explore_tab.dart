@@ -4,6 +4,7 @@ import '../core/icons.dart';
 import '../core/theme.dart';
 import '../models/user_model.dart';
 import '../resep_repository.dart';
+import '../widgets/recipe_image.dart';
 
 class ExploreTab extends StatefulWidget {
   final ResepRepository repo;
@@ -29,13 +30,33 @@ class _ExploreTabState extends State<ExploreTab> {
   final List<String> _categories = [
     'Semua',
     'Ayam',
+    'Cumi',
     'Ikan',
+    'Kambing',
+    'Kepiting',
+    'Kerang',
     'Sapi',
+    'Sayuran',
     'Tahu',
-    'Tempe',
     'Telur',
+    'Tempe',
     'Udang',
   ];
+
+  static const Map<String, String> _categoryEmojis = {
+    'ayam': '🍗',
+    'cumi': '🦑',
+    'ikan': '🐟',
+    'kambing': '🍖',
+    'kepiting': '🦀',
+    'kerang': '🦪',
+    'sapi': '🥩',
+    'sayuran': '🥬',
+    'tahu': '🧈',
+    'tempe': '🥢',
+    'telur': '🍳',
+    'udang': '🦐',
+  };
 
   @override
   void initState() {
@@ -73,14 +94,13 @@ class _ExploreTabState extends State<ExploreTab> {
           'Jelajah Resep',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             color: AppColors.textPrimary,
           ),
         ),
       ),
       body: Column(
         children: [
-          // Search Box
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: TextField(
@@ -88,7 +108,7 @@ class _ExploreTabState extends State<ExploreTab> {
               onChanged: (_) => _applyFilter(),
               decoration: InputDecoration(
                 hintText: 'Cari nama masakan atau bahan...',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const Icon(PhosphorIcons.magnifyingGlass, size: 18),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(PhosphorIcons.x, size: 16),
@@ -101,40 +121,46 @@ class _ExploreTabState extends State<ExploreTab> {
               ),
             ),
           ),
-
-          // Category Underline/Segmented Filter
           SizedBox(
-            height: 38,
+            height: 40,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               scrollDirection: Axis.horizontal,
               itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 16),
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, idx) {
                 final kat = _categories[idx];
-                final isSelected = _selectedCategory.toLowerCase() == kat.toLowerCase();
+                final isSelected =
+                    _selectedCategory.toLowerCase() == kat.toLowerCase();
 
-                return InkWell(
+                return GestureDetector(
                   onTap: () {
                     setState(() => _selectedCategory = kat);
                     _applyFilter();
                   },
                   child: Container(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: isSelected ? AppColors.primary : Colors.transparent,
-                          width: 2.0,
-                        ),
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color:
+                            isSelected ? AppColors.primary : AppColors.border,
                       ),
                     ),
                     child: Text(
                       kat,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color:
+                            isSelected ? Colors.white : AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -143,22 +169,29 @@ class _ExploreTabState extends State<ExploreTab> {
             ),
           ),
           const SizedBox(height: 12),
-
-          // Recipe List
           Expanded(
             child: _filteredRecipes.isEmpty
                 ? Center(
                     child: Text(
                       'Tidak ada resep yang sesuai',
-                      style: GoogleFonts.plusJakartaSans(color: AppColors.textSecondary),
+                      style: GoogleFonts.plusJakartaSans(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 230,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 14,
+                      childAspectRatio: 0.74,
+                    ),
                     itemCount: _filteredRecipes.length,
                     itemBuilder: (context, idx) {
                       final r = _filteredRecipes[idx];
-                      return _buildRecipeItem(r);
+                      return _buildRecipeGridItem(r);
                     },
                   ),
           ),
@@ -167,9 +200,10 @@ class _ExploreTabState extends State<ExploreTab> {
     );
   }
 
-  Widget _buildRecipeItem(Resep r) {
+  Widget _buildRecipeGridItem(Resep r) {
+    final emoji = _categoryEmojis[r.kategori.toLowerCase()] ?? '🥘';
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -182,91 +216,136 @@ class _ExploreTabState extends State<ExploreTab> {
           borderRadius: BorderRadius.circular(16),
           onTap: () => widget.onRecipeTap(r),
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Stack(
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Text(
-                              _kapitalAwal(r.kategori),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
+                      Positioned.fill(
+                        child: RecipeImage(
+                          imageUrl: r.gambar,
+                          kategori: r.kategori,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
                           ),
-                          const SizedBox(width: 8),
-                          Row(
+                          decoration: BoxDecoration(
+                            color: AppColors.surface.withOpacity(0.92),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(PhosphorIcons.heartFill, size: 13, color: AppColors.accent),
-                              const SizedBox(width: 4),
+                              const Icon(
+                                PhosphorIcons.heartFill,
+                                size: 11,
+                                color: AppColors.accent,
+                              ),
+                              const SizedBox(width: 3),
                               Text(
                                 '${r.loves}',
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        r.judul,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${r.bahan.length} Bahan • ${r.langkah.length} Langkah Masak',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                AnimatedBuilder(
-                  animation: widget.userModel,
-                  builder: (context, _) {
-                    final isFav = widget.userModel.isFavorite(r);
-                    return IconButton(
-                      icon: Icon(
-                        isFav ? PhosphorIcons.heartFill : PhosphorIcons.heart,
-                        color: isFav ? AppColors.accent : AppColors.textSecondary,
+                const SizedBox(height: 10),
+                Text(
+                  _kapitalAwal(r.kategori),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  r.judul,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${r.bahan.length} bahan',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Lihat Resep',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                      onPressed: () {
-                        widget.userModel.toggleFavorite(r);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              isFav ? 'Dihapus dari favorit' : 'Ditambahkan ke favorit ❤️',
+                    ),
+                    const SizedBox(width: 6),
+                    AnimatedBuilder(
+                      animation: widget.userModel,
+                      builder: (context, _) {
+                        final isFav = widget.userModel.isFavorite(r);
+                        return InkWell(
+                          onTap: () => widget.userModel.toggleFavorite(r),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.border),
                             ),
-                            behavior: SnackBarBehavior.floating,
-                            duration: const Duration(seconds: 1),
+                            child: Icon(
+                              isFav
+                                  ? PhosphorIcons.heartFill
+                                  : PhosphorIcons.heart,
+                              size: 14,
+                              color: isFav
+                                  ? AppColors.accent
+                                  : AppColors.textSecondary,
+                            ),
                           ),
                         );
                       },
-                    );
-                  },
+                    ),
+                  ],
                 ),
               ],
             ),

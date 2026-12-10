@@ -5,15 +5,32 @@ class ScanResult {
 }
 
 class BahanScanner {
-  static const labelKeBahan = {
-    'Bawang Merah': 'bawang merah',
-    'Bawang Putih': 'bawang putih',
-    'Cabai': 'cabai merah',
-    'Daging Ayam': 'ayam',
-    'Tahu': 'tahu',
-    'Telur': 'telur',
-    'Tempe': 'tempe',
-    'Tomat': 'tomat',
+  static const Map<String, String> labelKeBahan = {
+    'bawang_bombay': 'bawang bombay',
+    'bawang_merah': 'bawang merah',
+    'bawang_putih': 'bawang putih',
+    'bayam': 'bayam',
+    'brokoli': 'brokoli',
+    'cabai_merah': 'cabai merah',
+    'cumi_cumi': 'cumi',
+    'daging': 'daging',
+    'daging_ayam': 'ayam',
+    'ikan': 'ikan',
+    'jagung': 'jagung',
+    'jamur': 'jamur',
+    'kacang_panjang': 'kacang panjang',
+    'kangkung': 'kangkung',
+    'kembang_kol': 'kembang kol',
+    'kentang': 'kentang',
+    'kepiting': 'kepiting',
+    'kubis_kol': 'kubis',
+    'mentimun': 'mentimun',
+    'mie': 'mie',
+    'telur': 'telur',
+    'terong': 'terong',
+    'tomat': 'tomat',
+    'udang': 'udang',
+    'wortel': 'wortel',
   };
 
   bool isLoaded = false;
@@ -24,11 +41,11 @@ class BahanScanner {
     isLoaded = false;
   }
 
-  Future<ScanResult?> scanPath(String path, {double ambang = 0.6}) async {
+  Future<ScanResult?> scanPath(String path, {double ambang = 0.45}) async {
     throw UnsupportedError(loadError!);
   }
 
-  Future<ScanResult?> scan(dynamic file, {double ambang = 0.6}) async {
+  Future<ScanResult?> scan(dynamic file, {double ambang = 0.45}) async {
     throw UnsupportedError(loadError!);
   }
 }

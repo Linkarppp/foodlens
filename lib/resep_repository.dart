@@ -4,20 +4,69 @@ import 'package:flutter/services.dart';
 
 const pantry = {'garam', 'gula', 'air', 'penyedap', 'minyak goreng', 'merica'};
 
+String normalizeBahan(String raw) {
+  final s = raw.toLowerCase().trim().replaceAll('_', ' ');
+  switch (s) {
+    case 'daging ayam':
+      return 'ayam';
+    case 'cumi cumi':
+      return 'cumi';
+    case 'kubis kol':
+      return 'kubis';
+    case 'cabai':
+      return 'cabai merah';
+    default:
+      return s;
+  }
+}
+
 class Resep {
   final String judul, kategori, url;
+  final String? gambar;
   final int loves;
-  final List<String> bahan, bahanAsli, langkah;
+  final List<String> bahan, bahanYolo, bahanAsli, langkah;
   final Set<String> inti; // bahan tanpa pantry
+
   Resep(Map<String, dynamic> j)
-      : judul = j['judul'],
-        kategori = j['kategori'],
-        url = j['url'],
-        loves = j['loves'],
-        bahan = List<String>.from(j['bahan']),
-        bahanAsli = List<String>.from(j['bahan_asli']),
-        langkah = List<String>.from(j['langkah']),
-        inti = List<String>.from(j['bahan']).toSet().difference(pantry);
+      : judul = (j['judul'] ?? '').toString(),
+        kategori = (j['kategori'] ?? '').toString(),
+        url = (j['url'] ?? '').toString(),
+        gambar = _parseGambar(j['gambar'] ?? j['image']),
+        loves = (j['suka'] ?? j['loves'] ?? 0) as int,
+        bahan = List<String>.from(j['bahan'] ?? const []),
+        bahanYolo = List<String>.from(j['bahan_yolo'] ?? const []),
+        bahanAsli = j['bahan_asli'] != null
+            ? List<String>.from(j['bahan_asli'])
+            : List<String>.from(j['bahan'] ?? const []),
+        langkah = j['langkah'] != null
+            ? List<String>.from(j['langkah'])
+            : const [],
+        inti = _buildInti(j);
+
+  static String? _parseGambar(dynamic raw) {
+    if (raw == null) return null;
+    final s = raw.toString().trim();
+    if (s.isEmpty || s.toLowerCase() == 'null') return null;
+    return s;
+  }
+
+  static Set<String> _buildInti(Map<String, dynamic> j) {
+    final yolo = List<String>.from(j['bahan_yolo'] ?? const []);
+    final rawBahan = List<String>.from(j['bahan'] ?? const []);
+    final source = yolo.isNotEmpty ? yolo : rawBahan;
+    final result = source
+        .map(normalizeBahan)
+        .where((b) => b.isNotEmpty && !pantry.contains(b))
+        .toSet();
+
+    // Tambahkan bahan non-YOLO umum (seperti tahu/tempe) jika ada di bahan asli
+    for (final item in rawBahan) {
+      final low = item.toLowerCase();
+      if (low.contains('tahu')) result.add('tahu');
+      if (low.contains('tempe')) result.add('tempe');
+    }
+    return result;
+  }
 }
 
 class Rekomendasi {
@@ -35,13 +84,23 @@ class ResepRepository {
   List<Resep> get allRecipes => _data;
 
   Future<void> load() async {
-    final raw = await rootBundle.loadString('assets/data/resep_app.json');
+    String raw;
+    try {
+      raw = await rootBundle.loadString('assets/data/resep_dengan_foto.json');
+    } catch (_) {
+      raw = await rootBundle.loadString('assets/data/resep.json');
+    }
     List<dynamic> list;
     try {
       list = await compute(_parse, raw); // supaya UI tidak macet
     } catch (_) {
       list = jsonDecode(raw) as List<dynamic>;
     }
+    _data = list.map((e) => Resep(e as Map<String, dynamic>)).toList();
+  }
+
+  void loadFromString(String raw) {
+    final list = jsonDecode(raw) as List<dynamic>;
     _data = list.map((e) => Resep(e as Map<String, dynamic>)).toList();
   }
 
@@ -61,8 +120,8 @@ class ResepRepository {
   /// k tetangga terdekat berdasarkan jarak Jaccard
   List<Rekomendasi> recommend(Iterable<String> bahanScan, {int k = 5}) {
     final q = bahanScan
-        .map((e) => e.toLowerCase().trim())
-        .where((b) => !pantry.contains(b))
+        .map(normalizeBahan)
+        .where((b) => b.isNotEmpty && !pantry.contains(b))
         .toSet();
     if (q.isEmpty) return [];
 

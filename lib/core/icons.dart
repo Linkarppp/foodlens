@@ -25,4 +25,9 @@ class PhosphorIcons {
   static const IconData check = IconData(0xe182, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
   static const IconData arrowRight = IconData(0xe06c, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
   static const IconData sparkle = IconData(0xe6a2, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
+
+  static const IconData basket = IconData(0xe964, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
+  static const IconData cookingPot = IconData(0xe764, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
+  static const IconData magnifyingGlass = IconData(0xe30c, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
+  static const IconData squaresFour = IconData(0xe464, fontFamily: 'PhosphorRegular', fontPackage: 'phosphor_flutter');
 }

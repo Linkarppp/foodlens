@@ -9,24 +9,24 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  // Palet Warna Wajib
-  static const Color primary = Color(0xFF2F5D3A); // #2F5D3A Deep Forest Green
-  static const Color primaryLight = Color(0xFFE8F0EA); // Tonal tint
-  static const Color accent = Color(0xFFF28C38); // #F28C38 Warm Tangerine
-  static const Color accentLight = Color(0xFFFDF2E8); // Tonal tint
-  static const Color background = Color(0xFFFAF6EE); // #FAF6EE Warm Cream
-  static const Color surface = Color(0xFFFFFDF8); // #FFFDF8 Off-White
-  static const Color surfaceTonal = Color(0xFFF3ECE0); // Tonal Surface
-  static const Color textPrimary = Color(0xFF1C2A20); // #1C2A20 Dark Forest Charcoal
-  static const Color textSecondary = Color(0xFF6B7A6F); // #6B7A6F Muted Sage Gray
-  static const Color border = Color(0xFFE6DFCF); // #E6DFCF Warm Subtle Border
-  static const Color borderStrong = Color(0xFFD7CDBC); // Focused border
+  // Palet Modern Fresh Grocery & Recipe (Sevibes dengan referensi)
+  static const Color primary = Color(0xFF53A646); // Fresh Leafy Green (Hero & FAB)
+  static const Color primaryLight = Color(0xFFEBF6E9); // Soft Green tint
+  static const Color accent = Color(0xFFC89B12); // Warm Golden Mustard (CTA & Badges)
+  static const Color accentLight = Color(0xFFFDF6E2); // Soft Cream Gold tint
+  static const Color background = Color(0xFFF9FAFB); // Crisp Clean Off-White
+  static const Color surface = Color(0xFFFFFFFF); // Pure White Cards
+  static const Color surfaceTonal = Color(0xFFF3F4F6); // Tonal Surface untuk Input & Image Box
+  static const Color textPrimary = Color(0xFF1A1D1F); // Deep Charcoal
+  static const Color textSecondary = Color(0xFF7A828A); // Muted Cool Gray
+  static const Color border = Color(0xFFECEEF0); // Subtle 1px Border
+  static const Color borderStrong = Color(0xFFD9DEE2); // Focused border
 
   // Warna Status Semantik
-  static const Color error = Color(0xFFB53424);
-  static const Color errorLight = Color(0xFFFBECE9);
-  static const Color success = Color(0xFF2F5D3A);
-  static const Color successLight = Color(0xFFE8F0EA);
+  static const Color error = Color(0xFFD93F3C);
+  static const Color errorLight = Color(0xFFFCECEC);
+  static const Color success = Color(0xFF53A646);
+  static const Color successLight = Color(0xFFEBF6E9);
 }
 
 class AppSpacing {

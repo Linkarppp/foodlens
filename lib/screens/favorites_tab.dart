@@ -4,6 +4,7 @@ import '../core/icons.dart';
 import '../core/theme.dart';
 import '../models/user_model.dart';
 import '../resep_repository.dart';
+import '../widgets/recipe_image.dart';
 
 class FavoritesTab extends StatelessWidget {
   final UserModel userModel;
@@ -16,6 +17,21 @@ class FavoritesTab extends StatelessWidget {
     required this.onRecipeTap,
     required this.onExploreTap,
   });
+
+  static const Map<String, String> _categoryEmojis = {
+    'ayam': '🍗',
+    'cumi': '🦑',
+    'ikan': '🐟',
+    'kambing': '🍖',
+    'kepiting': '🦀',
+    'kerang': '🦪',
+    'sapi': '🥩',
+    'sayuran': '🥬',
+    'tahu': '🧈',
+    'tempe': '🥢',
+    'telur': '🍳',
+    'udang': '🦐',
+  };
 
   static String _kapitalAwal(String text) {
     if (text.isEmpty) return text;
@@ -32,23 +48,42 @@ class FavoritesTab extends StatelessWidget {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
-            title: Text(
-              'Resep Disimpan',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Resep Favorit',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  '${list.length} Resep Disimpan',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
           body: list.isEmpty
               ? _buildEmptyState()
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              : GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 230,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 0.74,
+                  ),
                   itemCount: list.length,
                   itemBuilder: (context, idx) {
                     final r = list[idx];
-                    return _buildFavoriteCard(r, context);
+                    return _buildFavoriteGridCard(r, context);
                   },
                 ),
         );
@@ -106,9 +141,10 @@ class FavoritesTab extends StatelessWidget {
     );
   }
 
-  Widget _buildFavoriteCard(Resep r, BuildContext context) {
+  Widget _buildFavoriteGridCard(Resep r, BuildContext context) {
+    final emoji = _categoryEmojis[r.kategori.toLowerCase()] ?? '🥘';
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -121,79 +157,94 @@ class FavoritesTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: () => onRecipeTap(r),
           child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Text(
-                              _kapitalAwal(r.kategori),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Row(
-                            children: [
-                              const Icon(PhosphorIcons.heartFill, size: 13, color: AppColors.accent),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${r.loves}',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        r.judul,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${r.bahan.length} bahan • ${r.langkah.length} langkah',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                  child: RecipeImage(
+                    imageUrl: r.gambar,
+                    kategori: r.kategori,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(PhosphorIcons.heartFill, color: AppColors.accent),
-                  onPressed: () {
-                    userModel.toggleFavorite(r);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Dihapus dari resep disimpan'),
-                        behavior: SnackBarBehavior.floating,
+                const SizedBox(height: 10),
+                Text(
+                  _kapitalAwal(r.kategori),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  r.judul,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${r.bahan.length} bahan',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Lihat Resep',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    );
-                  },
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: () {
+                        userModel.toggleFavorite(r);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Dihapus dari resep disimpan'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Icon(
+                          PhosphorIcons.heartFill,
+                          size: 14,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
