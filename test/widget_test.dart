@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_lens/main.dart';
 import 'package:food_lens/core/icons.dart';
+import 'package:food_lens/providers/scan_provider.dart';
 import 'package:food_lens/resep_repository.dart';
+import 'package:food_lens/bahan_scanner.dart';
 import 'package:food_lens/widgets/recipe_image.dart';
 
 void main() {
@@ -70,5 +72,25 @@ void main() {
     );
     expect(find.text('🍗'), findsOneWidget);
     expect(find.text('🐟'), findsOneWidget);
+  });
+
+  test('ScanProvider manages ingredients and updates recommendations', () {
+    final raw = File('assets/data/resep_dengan_foto.json').readAsStringSync();
+    final repo = ResepRepository()..loadFromString(raw);
+    final provider = ScanProvider(scanner: BahanScanner(), repo: repo);
+
+    expect(provider.selectedIngredients, isEmpty);
+    expect(provider.recommendedRecipes, isEmpty);
+
+    provider.addIngredient('ayam');
+    expect(provider.selectedIngredients, contains('ayam'));
+    expect(provider.recommendedRecipes, isNotEmpty);
+
+    provider.setCategory('Ayam');
+    expect(provider.filteredRecipes, isNotEmpty);
+
+    provider.clearIngredients();
+    expect(provider.selectedIngredients, isEmpty);
+    expect(provider.recommendedRecipes, isEmpty);
   });
 }

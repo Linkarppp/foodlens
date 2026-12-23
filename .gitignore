@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Android Keystore & Signing Secrets (JANGAN di-commit ke GitHub)
+*.jks
+*.keystore
+android/key.properties
+key.properties

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import 'bahan_scanner.dart';
 import 'core/icons.dart';
 import 'core/theme.dart';
 import 'models/user_model.dart';
+import 'providers/scan_provider.dart';
 import 'resep_repository.dart';
 import 'screens/auth_screen.dart';
 import 'screens/explore_tab.dart';
@@ -26,11 +28,22 @@ class FoodLensApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'FoodLens',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const MainNavigationShell(),
+    final scanner = BahanScanner();
+    final repo = ResepRepository();
+
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => UserModel()),
+        ChangeNotifierProvider(
+          create: (_) => ScanProvider(scanner: scanner, repo: repo),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'FoodLens',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const MainNavigationShell(),
+      ),
     );
   }
 }
@@ -44,9 +57,6 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _currentIndex = 0;
-  final _scanner = BahanScanner();
-  final _repo = ResepRepository();
-  final _userModel = UserModel();
   final _homeKey = GlobalKey<_HomeTabState>();
   bool _siap = false;
 
@@ -58,8 +68,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   Future<void> _initData() async {
     try {
-      await _repo.load();
-      await _scanner.load();
+      final scanProvider = context.read<ScanProvider>();
+      await scanProvider.repo.load();
+      await scanProvider.scanner.load();
     } catch (e) {
       debugPrint('Catatan inisialisasi: $e');
     } finally {
@@ -156,9 +167,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                         ),
                         const SizedBox(width: 12),
                         AnimatedBuilder(
-                          animation: _userModel,
+                          animation: context.read<UserModel>(),
                           builder: (context, _) {
-                            final isFav = _userModel.isFavorite(r);
+                            final userModel = context.read<UserModel>();
+                            final isFav = userModel.isFavorite(r);
                             return IconButton(
                               icon: Icon(
                                 isFav
@@ -169,7 +181,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                     : AppColors.textSecondary,
                               ),
                               onPressed: () {
-                                _userModel.toggleFavorite(r);
+                                userModel.toggleFavorite(r);
                               },
                             );
                           },
@@ -499,20 +511,20 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       );
     }
 
+    final userModel = context.read<UserModel>();
+    final scanProvider = context.read<ScanProvider>();
+
     final screens = [
       HomeTab(
         key: _homeKey,
-        scanner: _scanner,
-        repo: _repo,
-        userModel: _userModel,
         onExploreTap: () => setState(() => _currentIndex = 2),
         onSearchTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => SearchScreen(
-                repo: _repo,
-                userModel: _userModel,
+                repo: scanProvider.repo,
+                userModel: userModel,
                 onRecipeTap: (resep) => _bukaDetailResep(resep),
               ),
             ),
@@ -528,16 +540,16 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         },
       ),
       FavoritesTab(
-        userModel: _userModel,
+        userModel: userModel,
         onRecipeTap: (resep) => _bukaDetailResep(resep),
         onExploreTap: () => setState(() => _currentIndex = 2),
       ),
       ExploreTab(
-        repo: _repo,
-        userModel: _userModel,
+        repo: scanProvider.repo,
+        userModel: userModel,
         onRecipeTap: (resep) => _bukaDetailResep(resep),
       ),
-      ProfileTab(userModel: _userModel),
+      ProfileTab(userModel: userModel),
     ];
 
     return Scaffold(
@@ -648,18 +660,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 }
 
 class HomeTab extends StatefulWidget {
-  final BahanScanner scanner;
-  final ResepRepository repo;
-  final UserModel userModel;
   final Function(Rekomendasi) onRecipeTap;
   final VoidCallback onExploreTap;
   final VoidCallback onSearchTap;
 
   const HomeTab({
     super.key,
-    required this.scanner,
-    required this.repo,
-    required this.userModel,
     required this.onRecipeTap,
     required this.onExploreTap,
     required this.onSearchTap,
@@ -670,12 +676,6 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  final _picker = ImagePicker();
-  final Set<String> _bahan = {};
-  List<Rekomendasi> _hasil = [];
-  bool _sedangMemindai = false;
-  String _filterKategori = 'Semua';
-
   final List<String> _quickSuggestions = [
     'telur',
     'bawang merah',
@@ -719,76 +719,34 @@ class _HomeTabState extends State<HomeTab> {
     'udang': '🦐',
   };
 
-  void _perbaruiRekomendasi() {
-    setState(() {
-      _hasil = widget.repo.recommend(_bahan, k: 30);
-    });
-  }
-
-  void _tambahBahan(String namaBahan) {
-    final normal = namaBahan.trim().toLowerCase();
-    if (normal.isEmpty) return;
-    setState(() {
-      _bahan.add(normal);
-      _perbaruiRekomendasi();
-    });
-  }
-
-  void _hapusBahan(String namaBahan) {
-    setState(() {
-      _bahan.remove(namaBahan);
-      _perbaruiRekomendasi();
-    });
-  }
-
-  void _bersihkanSemuaBahan() {
-    setState(() {
-      _bahan.clear();
-      _hasil.clear();
-    });
-  }
-
   Future<void> _scan(ImageSource sumber) async {
-    if (!widget.scanner.isLoaded) {
+    final scanProvider = context.read<ScanProvider>();
+    final userModel = context.read<UserModel>();
+
+    if (!scanProvider.scanner.isLoaded) {
       _tampilkanDialogScannerDesktop();
       return;
     }
-    try {
-      final foto = await _picker.pickImage(
-        source: sumber,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 90,
-      );
-      if (foto == null) return;
 
-      setState(() => _sedangMemindai = true);
-      final results = await widget.scanner.scanAllPath(foto.path);
-      final bytes = await foto.readAsBytes();
-      if (!mounted) return;
-      setState(() => _sedangMemindai = false);
+    final results = await scanProvider.scanAndDetect(sumber);
+    if (!mounted) return;
 
-      if (results.isEmpty) {
+    if (results.isEmpty) {
+      if (scanProvider.errorMessage != null) {
         _tampilkanPesan(
           'Bahan tidak dikenali',
-          'Coba ambil foto lebih dekat dengan pencahayaan lebih jelas.',
+          scanProvider.errorMessage!,
           PhosphorIcons.x,
           AppColors.accent,
         );
-        return;
       }
+      return;
+    }
 
-      widget.userModel.incrementScan();
+    userModel.incrementScan();
+    final bytes = scanProvider.selectedImageBytes;
+    if (bytes != null) {
       _tampilkanPopUpHasilScan(bytes, results, sumber);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _sedangMemindai = false);
-      _tampilkanPesan(
-        'Kendala Gambar',
-        '$e',
-        PhosphorIcons.x,
-        AppColors.error,
-      );
     }
   }
 
@@ -1033,16 +991,15 @@ class _HomeTabState extends State<HomeTab> {
                             onPressed: selectedCount == 0
                                 ? null
                                 : () {
-                                    setState(() {
-                                      for (var i = 0; i < results.length; i++) {
-                                        if (selected[i]) {
-                                          _bahan.add(
-                                            results[i].bahan.trim().toLowerCase(),
-                                          );
-                                        }
+                                    final chosen = <ScanResult>[];
+                                    for (var i = 0; i < results.length; i++) {
+                                      if (selected[i]) {
+                                        chosen.add(results[i]);
                                       }
-                                      _perbaruiRekomendasi();
-                                    });
+                                    }
+                                    context
+                                        .read<ScanProvider>()
+                                        .applyDetectedSelection(chosen);
                                     Navigator.pop(ctx);
                                   },
                             style: ElevatedButton.styleFrom(
@@ -1206,7 +1163,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 onSubmitted: (val) {
                   if (val.trim().isNotEmpty) {
-                    _tambahBahan(val);
+                    context.read<ScanProvider>().addIngredient(val);
                     Navigator.pop(ctx);
                   }
                 },
@@ -1215,7 +1172,7 @@ class _HomeTabState extends State<HomeTab> {
               ElevatedButton(
                 onPressed: () {
                   if (controller.text.trim().isNotEmpty) {
-                    _tambahBahan(controller.text);
+                    context.read<ScanProvider>().addIngredient(controller.text);
                     Navigator.pop(ctx);
                   }
                 },
@@ -1228,16 +1185,12 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  List<Rekomendasi> get _hasilTersaring {
-    if (_filterKategori == 'Semua') return _hasil;
-    return _hasil
-        .where((h) =>
-            h.resep.kategori.toLowerCase() == _filterKategori.toLowerCase())
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final scanProvider = context.watch<ScanProvider>();
+    final bahan = scanProvider.selectedIngredients;
+    final hasilTersaring = scanProvider.filteredRecipes;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -1285,11 +1238,10 @@ class _HomeTabState extends State<HomeTab> {
                           onTap: widget.onSearchTap,
                         ),
                         const SizedBox(width: 8),
-                        _buildBasketBadgeButton(),
+                        _buildBasketBadgeButton(bahan.length),
                         const SizedBox(width: 8),
-                        AnimatedBuilder(
-                          animation: widget.userModel,
-                          builder: (context, _) {
+                        Consumer<UserModel>(
+                          builder: (context, userModel, _) {
                             return InkWell(
                               borderRadius: BorderRadius.circular(20),
                               onTap: () {
@@ -1297,7 +1249,7 @@ class _HomeTabState extends State<HomeTab> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) =>
-                                        AuthScreen(userModel: widget.userModel),
+                                        AuthScreen(userModel: userModel),
                                   ),
                                 );
                               },
@@ -1305,8 +1257,8 @@ class _HomeTabState extends State<HomeTab> {
                                 radius: 18,
                                 backgroundColor: AppColors.primary,
                                 child: Text(
-                                  widget.userModel.name.isNotEmpty
-                                      ? widget.userModel.name[0].toUpperCase()
+                                  userModel.name.isNotEmpty
+                                      ? userModel.name[0].toUpperCase()
                                       : 'U',
                                   style: GoogleFonts.plusJakartaSans(
                                     color: Colors.white,
@@ -1382,9 +1334,9 @@ class _HomeTabState extends State<HomeTab> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      _bahan.isEmpty
+                      bahan.isEmpty
                           ? 'Resep Pilihan'
-                          : 'Rekomendasi (${_hasilTersaring.length})',
+                          : 'Rekomendasi (${hasilTersaring.length})',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -1410,20 +1362,20 @@ class _HomeTabState extends State<HomeTab> {
             const SliverToBoxAdapter(child: SizedBox(height: 14)),
 
             // Grid 2 Kolom Kartu Resep (ala "Best Seller" / "All Products" di referensi)
-            if (_bahan.isEmpty)
+            if (bahan.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _buildEmptyPrompt(),
                 ),
               )
-            else if (_hasilTersaring.isEmpty)
+            else if (hasilTersaring.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Center(
                     child: Text(
-                      'Tidak ada resep untuk kategori "$_filterKategori"',
+                      'Tidak ada resep untuk kategori "${scanProvider.selectedCategory}"',
                       style: GoogleFonts.plusJakartaSans(
                         color: AppColors.textSecondary,
                         fontSize: 14,
@@ -1444,13 +1396,13 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      final item = _hasilTersaring[index];
+                      final item = hasilTersaring[index];
                       return _buildRecipeGridCard(item)
                           .animate()
                           .fadeIn(duration: 300.ms)
                           .slideY(begin: 0.04, end: 0, duration: 300.ms);
                     },
-                    childCount: _hasilTersaring.length,
+                    childCount: hasilTersaring.length,
                   ),
                 ),
               ),
@@ -1482,7 +1434,7 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  Widget _buildBasketBadgeButton() {
+  Widget _buildBasketBadgeButton(int count) {
     return InkWell(
       onTap: _tampilkanDialogTambahManual,
       borderRadius: BorderRadius.circular(20),
@@ -1503,7 +1455,7 @@ class _HomeTabState extends State<HomeTab> {
               color: AppColors.textPrimary,
             ),
           ),
-          if (_bahan.isNotEmpty)
+          if (count > 0)
             Positioned(
               right: -2,
               top: -2,
@@ -1514,7 +1466,7 @@ class _HomeTabState extends State<HomeTab> {
                   shape: BoxShape.circle,
                 ),
                 child: Text(
-                  '${_bahan.length}',
+                  '$count',
                   style: GoogleFonts.plusJakartaSans(
                     color: Colors.white,
                     fontSize: 10,
@@ -1561,7 +1513,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (_sedangMemindai)
+                if (context.watch<ScanProvider>().isLoading)
                   Row(
                     children: [
                       const SizedBox(
@@ -1700,13 +1652,15 @@ class _HomeTabState extends State<HomeTab> {
             itemCount: _categories.length,
             separatorBuilder: (_, __) => const SizedBox(width: 10),
             itemBuilder: (context, idx) {
+              final scanProvider = context.watch<ScanProvider>();
               final kat = _categories[idx];
               final isSelected =
-                  _filterKategori.toLowerCase() == kat.toLowerCase();
+                  scanProvider.selectedCategory.toLowerCase() ==
+                      kat.toLowerCase();
               final emoji = _categoryEmojis[kat.toLowerCase()] ?? '🥘';
 
               return GestureDetector(
-                onTap: () => setState(() => _filterKategori = kat),
+                onTap: () => context.read<ScanProvider>().setCategory(kat),
                 child: Container(
                   width: 78,
                   padding: const EdgeInsets.symmetric(
@@ -1756,178 +1710,188 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _buildIngredientsSection() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 1.0),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Consumer<ScanProvider>(
+      builder: (context, scanProvider, _) {
+        final bahan = scanProvider.selectedIngredients;
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border, width: 1.0),
+          ),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Bahan Dapur',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (_bahan.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${_bahan.length} dipilih',
+                  Row(
+                    children: [
+                      Text(
+                        'Bahan Dapur',
                         style: GoogleFonts.plusJakartaSans(
-                          color: AppColors.primary,
-                          fontSize: 11,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-              Row(
-                children: [
-                  if (_bahan.isNotEmpty)
-                    TextButton(
-                      onPressed: _bersihkanSemuaBahan,
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 0),
-                      ),
-                      child: Text(
-                        'Reset',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: AppColors.error,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(width: 10),
-                  TextButton.icon(
-                    onPressed: _tampilkanDialogTambahManual,
-                    icon: const Icon(
-                      PhosphorIcons.plus,
-                      size: 13,
-                      color: AppColors.primary,
-                    ),
-                    label: Text(
-                      'Manual',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: AppColors.primary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      minimumSize: const Size(0, 0),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ..._bahan.map((b) {
-                return InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _hapusBahan(b),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          b,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                      if (bahan.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '${bahan.length} dipilih',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: AppColors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 5),
-                        const Icon(
-                          PhosphorIcons.x,
-                          size: 11,
-                          color: Colors.white,
-                        ),
                       ],
-                    ),
+                    ],
                   ),
-                );
-              }),
-              ..._quickSuggestions.where((s) => !_bahan.contains(s)).map((nama) {
-                return InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _tambahBahan(nama),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border, width: 1.0),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
+                  Row(
+                    children: [
+                      if (bahan.isNotEmpty)
+                        TextButton(
+                          onPressed: scanProvider.clearIngredients,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 0),
+                          ),
+                          child: Text(
+                            'Reset',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: AppColors.error,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 10),
+                      TextButton.icon(
+                        onPressed: _tampilkanDialogTambahManual,
+                        icon: const Icon(
                           PhosphorIcons.plus,
-                          size: 11,
-                          color: AppColors.textSecondary,
+                          size: 13,
+                          color: AppColors.primary,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          nama,
+                        label: Text(
+                          'Manual',
                           style: GoogleFonts.plusJakartaSans(
+                            color: AppColors.primary,
                             fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          minimumSize: const Size(0, 0),
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              }),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ...bahan.map((b) {
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => scanProvider.removeIngredient(b),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              b,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            const Icon(
+                              PhosphorIcons.x,
+                              size: 11,
+                              color: Colors.white,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  ..._quickSuggestions
+                      .where((s) => !bahan.contains(s))
+                      .map((nama) {
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => scanProvider.addIngredient(nama),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.border,
+                            width: 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              PhosphorIcons.plus,
+                              size: 11,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              nama,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -2101,12 +2065,11 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    AnimatedBuilder(
-                      animation: widget.userModel,
-                      builder: (context, _) {
-                        final isFav = widget.userModel.isFavorite(h.resep);
+                    Consumer<UserModel>(
+                      builder: (context, userModel, _) {
+                        final isFav = userModel.isFavorite(h.resep);
                         return InkWell(
-                          onTap: () => widget.userModel.toggleFavorite(h.resep),
+                          onTap: () => userModel.toggleFavorite(h.resep),
                           borderRadius: BorderRadius.circular(14),
                           child: Container(
                             padding: const EdgeInsets.all(6),
