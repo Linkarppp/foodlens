@@ -14,8 +14,8 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final _loginEmailController = TextEditingController(text: 'rahma@foodlens.ai');
-  final _loginPassController = TextEditingController(text: '123456');
+  final _loginEmailController = TextEditingController();
+  final _loginPassController = TextEditingController();
 
   final _regNameController = TextEditingController();
   final _regEmailController = TextEditingController();

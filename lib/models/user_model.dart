@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import '../resep_repository.dart';
 
 class UserModel extends ChangeNotifier {
-  bool _isLoggedIn = true;
-  String _name = 'Chef Rahma';
-  String _email = 'rahma@foodlens.ai';
-  String _role = 'Sous Chef Rumahan';
-  int _scanCount = 8;
-  int _cookedCount = 5;
+  bool _isLoggedIn = false;
+  String _name = 'Tamu';
+  String _email = 'tamu@foodlens.ai';
+  String _role = 'Mode Tamu';
+  int _scanCount = 0;
+  int _cookedCount = 0;
   final Set<String> _favoriteTitles = {};
   final List<Resep> _favoriteRecipes = [];
 

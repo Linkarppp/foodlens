@@ -1,0 +1,443 @@
+/* =========================================================
+   FoodLens — UI polish layer (dijalankan di atas clone Limón)
+   Tombol, ikon, badge, social button, dan perbaikan responsif
+   ========================================================= */
+:root {
+  --fl-green: #103b15;
+  --fl-green-2: #1d5a24;
+  --fl-green-3: #2a7a33;
+  --fl-yellow: #f7ea48;
+  --fl-cream: #fcf9f0;
+  --fl-ico-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E");
+  --fl-ico-scan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  --fl-ico-book: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z'/%3E%3Cpath d='M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5'/%3E%3C/svg%3E");
+  --fl-ico-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.2A5.3 5.3 0 0 1 12 6.6a5.3 5.3 0 0 1 9.3 4.7c-1.8 4.6-9.3 9.2-9.3 9.2z'/%3E%3C/svg%3E");
+}
+
+/* ---------- Tombol header: UNDUH (pill gelap + ikon) ---------- */
+#m2723.module.button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 11px 20px 10px 16px !important;
+  background: var(--fl-green) !important;
+  color: var(--fl-yellow) !important;
+  border: 2px solid var(--fl-green) !important;
+  border-radius: 999px !important;
+  font-family: "VenusCom", "Poppins", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.07em !important;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(16, 59, 21, 0.22);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+#m2723.module.button::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  -webkit-mask: var(--fl-ico-download) center / contain no-repeat;
+  mask: var(--fl-ico-download) center / contain no-repeat;
+}
+#m2723.module.button:hover {
+  background: var(--fl-yellow) !important;
+  color: var(--fl-green) !important;
+  border-color: var(--fl-green) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(16, 59, 21, 0.28);
+}
+
+/* ---------- Tombol hero: UNDUH APLIKASI (primary besar) ---------- */
+#m1138.module.button {
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 4px 0 !important;
+  padding: 16px 30px !important;
+  background: var(--fl-yellow) !important;
+  color: var(--fl-green) !important;
+  border: 2px solid var(--fl-yellow) !important;
+  border-radius: 999px !important;
+  font-family: "VenusCom", "Poppins", sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+#m1138.module.button::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  -webkit-mask: var(--fl-ico-download) center / contain no-repeat;
+  mask: var(--fl-ico-download) center / contain no-repeat;
+}
+#m1138.module.button .buttonIcon.fa {
+  margin-left: 2px !important;
+  font-size: 13px !important;
+  color: inherit !important;
+  transition: transform 0.2s ease;
+}
+#m1138.module.button:hover {
+  background: var(--fl-green) !important;
+  color: var(--fl-yellow) !important;
+  border-color: var(--fl-yellow) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.34);
+}
+#m1138.module.button:hover .buttonIcon.fa { transform: translateX(4px); }
+
+/* ---------- Tombol kartu fitur (outline pill + ikon) ---------- */
+#m1053.module.button2,
+#m2562.module.button2,
+#m3727.module.button2 {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto !important;
+  margin: 0 0 0 3px !important;
+  padding: 11px 22px 10px 18px !important;
+  background: transparent !important;
+  color: var(--fl-green) !important;
+  border: 2px solid var(--fl-green) !important;
+  border-radius: 999px !important;
+  font-family: "VenusCom", "Poppins", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+#m1053.module.button2::before,
+#m2562.module.button2::before,
+#m3727.module.button2::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  -webkit-mask: var(--fl-ico-scan) center / contain no-repeat;
+  mask: var(--fl-ico-scan) center / contain no-repeat;
+}
+#m2562.module.button2::before { -webkit-mask-image: var(--fl-ico-book); mask-image: var(--fl-ico-book); }
+#m3727.module.button2::before { -webkit-mask-image: var(--fl-ico-download); mask-image: var(--fl-ico-download); }
+#m1053.module.button2 .buttonIcon.fa,
+#m2562.module.button2 .buttonIcon.fa,
+#m3727.module.button2 .buttonIcon.fa {
+  margin-left: 0 !important;
+  font-size: 12px !important;
+  color: inherit !important;
+  opacity: 0.85;
+  transition: transform 0.2s ease;
+}
+#m1053.module.button2:hover,
+#m2562.module.button2:hover {
+  background: var(--fl-green) !important;
+  color: var(--fl-yellow) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(16, 59, 21, 0.22);
+}
+#m1053.module.button2:hover .buttonIcon.fa,
+#m2562.module.button2:hover .buttonIcon.fa,
+#m3727.module.button2:hover .buttonIcon.fa { transform: translateX(3px); }
+/* CTA utama di kartu ketiga: solid */
+#m3727.module.button2 {
+  background: var(--fl-green) !important;
+  color: var(--fl-yellow) !important;
+  border-color: var(--fl-green) !important;
+  box-shadow: 0 6px 14px rgba(16, 59, 21, 0.2);
+}
+#m3727.module.button2:hover {
+  background: var(--fl-yellow) !important;
+  color: var(--fl-green) !important;
+  border-color: var(--fl-green) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(16, 59, 21, 0.25);
+}
+
+/* focus keyboard untuk semua tombol */
+#m2723.module.button:focus-visible,
+#m1138.module.button:focus-visible,
+#m1053.module.button2:focus-visible,
+#m2562.module.button2:focus-visible,
+#m3727.module.button2:focus-visible,
+.fl-download-btn:focus-visible,
+.socialmedia li a:focus-visible {
+  outline: 3px solid var(--fl-green) !important;
+  outline-offset: 3px !important;
+}
+
+/* ---------- Badge "Terpopuler" ---------- */
+#m3590 .custom3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 5px !important;
+  background: var(--fl-yellow) !important;
+  color: var(--fl-green) !important;
+  border-radius: 999px !important;
+  font-family: "VenusCom", "Poppins", sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.09em !important;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  box-shadow: 0 4px 10px rgba(16, 59, 21, 0.18);
+}
+#m3590 .custom3::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background-color: currentColor;
+  -webkit-mask: var(--fl-ico-heart) center / contain no-repeat;
+  mask: var(--fl-ico-heart) center / contain no-repeat;
+}
+
+/* ---------- Header "Ikuti kami di GITHUB" ---------- */
+#m2667 .custom4 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-family: "VenusCom", "Poppins", sans-serif !important;
+}
+#m2667 .custom4 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em;
+}
+#m2667 .custom4 a .fa-github {
+  font-size: 19px;
+  line-height: 1;
+}
+
+/* ---------- Social buttons (section ajakan + footer) ---------- */
+.socialmedia li {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 46px !important;
+  height: 46px !important;
+  margin: 0 10px 0 0 !important;
+  background: var(--fl-green) !important;
+  border: 2px solid var(--fl-green) !important;
+  border-radius: 50% !important;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.socialmedia li:hover {
+  background: var(--fl-yellow) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(16, 59, 21, 0.25);
+}
+.socialmedia li a {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: 100% !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  color: var(--fl-yellow) !important;
+}
+.socialmedia li:hover a { color: var(--fl-green) !important; }
+.socialmedia.smallModule li {
+  width: 40px !important;
+  height: 40px !important;
+  margin-right: 8px !important;
+}
+.socialmedia.smallModule li a { font-size: 16px !important; }
+.socialmedia li a .fa:before { font-size: inherit; }
+
+/* ---------- Nav header: rapatkan agar 1 baris di desktop ---------- */
+@media only screen and (min-width: 1200px) {
+  #m5000 > ul > li > a {
+    padding: 8px 11px !important;
+    font-size: 16px !important;
+    letter-spacing: 0.02em !important;
+  }
+}
+
+/* ---------- Perbaikan responsif ---------- */
+/* lebar tablet & ponsel: kolom "Cara kerja" ditumpuk penuh */
+@media only screen and (max-width: 991px) {
+  #r4902 .container > .col,
+  #r1480 .container > .col {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  #r4902 .container > .col.col-sm-2 { display: none !important; }
+  #r4902 .module.openinghours { margin-bottom: 6px !important; }
+  #p5000 #m1207, #p5000 #m1848 { margin-top: 0 !important; }
+  #r1480 .socialmedia { margin-top: 12px; }
+}
+
+@media only screen and (max-width: 767px) {
+  /* Header */
+  #m2723.module.button {
+    padding: 9px 15px 8px 12px !important;
+    font-size: 12px !important;
+    gap: 6px;
+  }
+  #m2723.module.button::before { width: 13px; height: 13px; }
+  #m2667 { display: none; }
+
+  /* Hero */
+  #m1138.module.button {
+    width: 100% !important;
+    padding: 15px 22px !important;
+    font-size: 14px !important;
+  }
+  #p5000 #m3001 .headline { font-size: 38px !important; line-height: 1.05 !important; }
+
+  /* Kartu fitur: tombol penuh agar mudah disentuh */
+  #m1053.module.button2,
+  #m2562.module.button2,
+  #m3727.module.button2 {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 13px 18px 12px !important;
+  }
+  #p5000 #m1053,
+  #p5000 #m2562,
+  #p5000 #m3727 { width: 100% !important; }
+  #m4491, #m3550, #m1207, #m1848 { margin-top: 0 !important; }
+
+  /* Footer: jarak kolom lebih rapi */
+  footer .container > .col { padding-top: 6px; padding-bottom: 6px; }
+  #m3517 .lightsmalltext { text-align: center; }
+  .scrollIcon.bottom_right { bottom: 84px !important; right: 14px !important; }
+}
+
+
+/* ---------- Tombol tutup menu mobile ---------- */
+#m5000 ul .closeBtn {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 999px !important;
+  background: var(--fl-green) !important;
+  color: var(--fl-yellow) !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px !important;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+#m5000 ul .closeBtn:hover {
+  background: var(--fl-yellow) !important;
+  color: var(--fl-green) !important;
+  transform: rotate(90deg);
+}
+#m5000 ul .closeBtn:before { color: inherit !important; }
+
+
+/* ---------- Tablet: kata dekoratif hero & judul sub di "Cara kerja" ---------- */
+@media only screen and (max-width: 1023px) and (min-width: 768px) {
+  .custom5 { font-size: 44px !important; margin-top: 24px !important; }
+  .custom6 { font-size: 44px !important; }
+  #p5000 #m4303 { padding-left: 18px !important; }
+  #r4902 .container > .col { max-width: 560px !important; }
+}
+#r4902 .openinghours .day { overflow: hidden; clear: both; }
+#r4902 .openinghours .specialDayTitle { clear: both; display: block; }
+
+/* cegah scroll horizontal saat menu samping tersembunyi */
+html, body { overflow-x: hidden; }
+
+/* =========================================================
+   Floating download button — FoodLens App
+   ========================================================= */
+.fl-download-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px 12px 14px;
+  background: var(--fl-green);
+  color: var(--fl-cream) !important;
+  border: 2px solid var(--fl-yellow);
+  border-radius: 999px;
+  text-decoration: none !important;
+  box-shadow: 0 10px 28px rgba(16, 59, 21, 0.38), 0 2px 6px rgba(0, 0, 0, 0.18);
+  font-family: "VenusCom", "Poppins", sans-serif !important;
+  line-height: 1.1;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  animation: fl-float 2.6s ease-in-out infinite;
+}
+.fl-download-btn:hover {
+  background: var(--fl-green-2);
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 14px 34px rgba(16, 59, 21, 0.45), 0 3px 8px rgba(0, 0, 0, 0.22);
+  animation-play-state: paused;
+}
+.fl-download-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--fl-yellow);
+  color: var(--fl-green);
+  flex: 0 0 auto;
+}
+.fl-download-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  white-space: nowrap;
+}
+.fl-download-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.fl-download-sub {
+  font-size: 12px;
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+}
+@keyframes fl-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media only screen and (max-width: 600px) {
+  .fl-download-btn {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    justify-content: center;
+    padding: 10px 16px 9px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+  .fl-download-icon { width: 36px; height: 36px; }
+  .fl-download-title { font-size: 14px; }
+  .fl-download-sub { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-download-btn { animation: none; }
+  #m2723.module.button, #m1138.module.button, #m1053.module.button2,
+  #m2562.module.button2, #m3727.module.button2, .socialmedia li { transition: none !important; }
+}
